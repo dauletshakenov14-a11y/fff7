@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Брейн-ринг: Рассказы А.П. Чехова</title>
+    <style>
+        :root {
+            --primary-color: #ff9800; /* Яркий оранжевый */
+            --secondary-color: #4caf50; /* Дружелюбный зеленый */
+            --accent-color: #2196f3; /* Насыщенный синий */
+            --bg-color: #fff9f0;
+            --text-color: #333;
+            --shadow: 0 8px 20px rgba(0,0,0,0.1);
+            --transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 850px;
+            background: white;
+            padding: 40px;
+            border-radius: 40px;
+            box-shadow: var(--shadow);
+            position: relative;
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+        }
+
+        /* Экраны анимации */
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            animation: popIn 0.5s ease-out forwards;
+            height: 100%;
+        }
+
+        .active-screen {
+            display: flex;
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Заголовки */
+        h1 {
+            color: var(--primary-color);
+            font-size: 2.8rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 0px #ffe0b2;
+        }
+
+        p {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* Кнопки */
+        .btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 18px 45px;
+            border-radius: 50px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #e68a00;
+            transition: var(--transition);
+            margin: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 0 #e68a00;
+            filter: brightness(1.05);
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #e68a00;
+        }
+
+        /* Ввод имен команд */
+        .input-group {
+            margin: 30px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 450px;
+        }
+
+        input {
+            padding: 18px;
+            border: 3px solid #ffe0b2;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            outline: none;
+            transition: border-color 0.3s;
+            text-align: center;
+        }
+
+        input:focus {
+            border-color: var(--primary-color);
+        }
+
+        /* Сетка уровней */
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            width: 100%;
+            margin-top: 30px;
+        }
+
+        .level-card {
+            padding: 30px 15px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: var(--transition);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+        }
+
+        .level-card.disabled {
+            background: #d1d1d1 !important;
+            cursor: not-allowed;
+            transform: scale(0.95);
+            opacity: 0.6;
+            box-shadow: none !important;
+        }
+
+        .level-card:not(.disabled):hover {
+            transform: translateY(-10px) rotate(2deg);
+        }
+
+        .level-easy { background: var(--secondary-color); box-shadow: 0 8px 0 #2e7d32; }
+        .level-medium { background: var(--accent-color); box-shadow: 0 8px 0 #1565c0; }
+        .level-hard { background: #f44336; box-shadow: 0 8px 0 #c62828; }
+
+        .questions-left {
+            font-size: 1rem;
+            background: rgba(255,255,255,0.3);
+            padding: 4px 15px;
+            border-radius: 15px;
+            font-weight: bold;
+        }
+
+        /* Табло */
+        .scoreboard {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #fffde7;
+            border-radius: 25px;
+            border: 3px dashed var(--primary-color);
+        }
+
+        .team-score {
+            font-size: 1.3rem;
+            font-weight: bold;
+            padding: 10px 20px;
+            border-radius: 15px;
+            transition: var(--transition);
+        }
+
+        .team-score.active {
+            background: var(--primary-color);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        /* Кнопки ответов */
+        .answers-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            width: 100%;
+            margin-top: 30px;
+        }
+
+        .answer-btn {
+            background: #f8f9fa;
+            border: 4px solid #eee;
+            padding: 25px;
+            border-radius: 25px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .answer-btn:hover {
+            border-color: var(--accent-color);
+            background: white;
+            transform: scale(1.03);
+        }
+
+        .answer-btn.correct {
+            background: #e8f5e9 !important;
+            border-color: #4caf50 !important;
+            color: #2e7d32;
+        }
+
+        .answer-btn.wrong {
+            background: #ffebee !important;
+            border-color: #f44336 !important;
+            color: #c62828;
+        }
+
+        /* Конфетти */
+        #canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Результаты */
+        .results-list {
+            width: 100%;
+            margin: 30px 0;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+            margin-bottom: 15px;
+            background: #f1f8e9;
+            border-radius: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .winner-item {
+            background: #fff9c4;
+            border: 3px solid #fbc02d;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        @media (max-width: 600px) {
+            .levels-grid, .answers-grid { grid-template-columns: 1fr; }
+            h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas"></canvas>
+
+    <div id="game-container">
+        <!-- Экран приветствия -->
+        <div id="screen-welcome" class="screen active-screen">
+            <span style="font-size: 5rem;">📚</span>
+            <h1>Чеховский Брейн-ринг</h1>
+            <p>Добро пожаловать в интеллектуальный бой!<br>Готовы проверить знания рассказов Антона Павловича?</p>
+            
+            <div class="input-group">
+                <input type="text" id="team1-name" placeholder="🚀 Имя команды №1">
+                <input type="text" id="team2-name" placeholder="💡 Имя команды №2">
+            </div>
+
+            <button class="btn" onclick="startGame()">
+                🚀 Поехали!
+            </button>
+        </div>
+
+        <!-- Экран выбора уровня -->
+        <div id="screen-levels" class="screen">
+            <div class="scoreboard">
+                <div id="score-t1" class="team-score">Команда 1: 0</div>
+                <div id="score-t2" class="team-score">Команда 2: 0</div>
+            </div>
+            <h2 id="turn-indicator">Сейчас ходит: Команда 1</h2>
+            <p>Выбирайте уровень сложности (риска):</p>
+            
+            <div class="levels-grid">
+                <div class="level-card level-easy" id="lvl-10" onclick="selectLevel(10)">
+                    <span style="font-size: 2.5rem;">😊</span>
+                    <strong>Легкий</strong>
+                    <div style="font-size: 1.4rem;">10 баллов</div>
+                    <span class="questions-left" id="q-left-10">5/5</span>
+                </div>
+                <div class="level-card level-medium" id="lvl-20" onclick="selectLevel(20)">
+                    <span style="font-size: 2.5rem;">🤨</span>
+                    <strong>Средний</strong>
+                    <div style="font-size: 1.4rem;">20 баллов</div>
+                    <span class="questions-left" id="q-left-20">5/5</span>
+                </div>
+                <div class="level-card level-hard" id="lvl-30" onclick="selectLevel(30)">
+                    <span style="font-size: 2.5rem;">🧐</span>
+                    <strong>Сложный</strong>
+                    <div style="font-size: 1.4rem;">30 баллов</div>
+                    <span class="questions-left" id="q-left-30">5/5</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран вопроса -->
+        <div id="screen-quiz" class="screen">
+            <div style="width: 100%;">
+                <div id="quiz-header" style="color: var(--primary-color); font-weight: bold; font-size: 1.1rem; margin-bottom: 10px;">Вопрос на 10 баллов</div>
+                <h2 id="question-text" style="font-size: 1.8rem; margin-bottom: 25px;">...</h2>
+                <div class="answers-grid" id="answers-container"></div>
+            </div>
+        </div>
+
+        <!-- Экран результатов -->
+        <div id="screen-results" class="screen">
+            <span style="font-size: 6rem;">🎉</span>
+            <h1 id="result-greeting">Игра окончена!</h1>
+            <p id="praise-text">Вы показали блестящие знания!</p>
+            <div class="results-list" id="results-data"></div>
+            <button class="btn" onclick="location.reload()">
+                🔄 Сыграть еще раз
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Данные игры
+        const quizData = {
+            10: [
+                { q: "Какую фамилию носил 'толстый' из рассказа 'Толстый и тонкий'?", a: ["Миша", "Порфирий", "Николай", "Иван"], c: 0 },
+                { q: "Как звали собаку, из-за которой разгорелся скандал в 'Хамелеоне'?", a: ["Жучка", "У нее не было имени", "Каштанка", "Белка"], c: 1 },
+                { q: "Какую должность занимал Червяков из 'Смерти чиновника'?", a: ["Городовой", "Экзекутор", "Генерал", "Писарь"], c: 1 },
+                { q: "Кто был спутником Хрюкина в момент укуса собаки?", a: ["Очумелов", "Елдырин", "Толпа зевак", "Никого"], c: 2 },
+                { q: "В каком общественном месте Червяков чихнул на генерала?", a: ["В ресторане", "В театре", "В парке", "В церкви"], c: 1 }
+            ],
+            20: [
+                { q: "Что было в руках у Елдырина в рассказе 'Хамелеон'?", a: ["Конфискованный крыжовник", "Резиновая дубинка", "Список жильцов", "Шинель Очумелова"], c: 0 },
+                { q: "Какое хобби было у жены 'тонкого' из рассказа 'Толстый и тонкий'?", a: ["Вязание", "Уроки музыки", "Давала уроки танцев", "Вышивание"], c: 2 },
+                { q: "Какую деталь одежды постоянно менял Очумелов, когда сомневался?", a: ["Шляпу", "Перчатки", "Пальто/Шинель", "Сапоги"], c: 2 },
+                { q: "Чьей собакой в итоге оказалась виновница скандала в 'Хамелеоне'?", a: ["Генерала Жигалова", "Брата генерала", "Хрюкина", "Очумелова"], c: 1 },
+                { q: "Какую фамилию носил 'тонкий' из рассказа 'Толстый и тонкий'?", a: ["Миша", "Иванов", "Порфирий", "Нафанаил"], c: 2 }
+            ],
+            30: [
+                { q: "В каком рассказе герой умирает из-за чрезмерного чувства вины перед начальством?", a: ["Толстый и тонкий", "Хамелеон", "Смерть чиновника", "Справка"], c: 2 },
+                { q: "Как звали сына 'тонкого' в рассказе 'Толстый и тонкий'?", a: ["Михаил", "Нафанаил", "Сергей", "Петр"], c: 1 },
+                { q: "Кто в рассказе 'Справка' берет взятку за ускорение дела?", a: ["Помещик", "Чиновник Волдырев", "Судья", "Полицейский"], c: 1 },
+                { q: "О чем просил помещик в рассказе 'Справка'?", a: ["О получении паспорта", "Об оформлении наследства", "О вводе во владение", "О жалобе"], c: 2 },
+                { q: "Что сделал Червяков перед тем, как лечь на диван и умереть?", a: ["Написал завещание", "Выпил лекарство", "Пришел домой, не снимая вицмундира", "Пошел в церковь"], c: 2 }
+            ]
+        };
+
+        let state = {
+            teams: [{ name: "Команда 1", score: 0 }, { name: "Команда 2", score: 0 }],
+            currentTeamIndex: 0,
+            questionsCount: { 10: 5, 20: 5, 30: 5 },
+            totalAnswered: 0,
+            maxQuestions: 15,
+            audioCtx: null
+        };
+
+        // Звуки (Web Audio API)
+        function initAudio() {
+            if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function playSound(type) {
+            initAudio();
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+            osc.connect(gain); gain.connect(state.audioCtx.destination);
+            const now = state.audioCtx.currentTime;
+            
+            if (type === 'correct') {
+                osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(1000, now + 0.1);
+                gain.gain.setValueAtTime(0.1, now); osc.start(); osc.stop(now + 0.2);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, now);
+                gain.gain.setValueAtTime(0.1, now); osc.start(); osc.stop(now + 0.3);
+            } else if (type === 'win') {
+                [523, 659, 783, 1046].forEach((f, i) => {
+                    const o = state.audioCtx.createOscillator(); const g = state.audioCtx.createGain();
+                    o.connect(g); g.connect(state.audioCtx.destination);
+                    o.frequency.setValueAtTime(f, now + i * 0.1); g.gain.setValueAtTime(0.05, now);
+                    o.start(now + i * 0.1); o.stop(now + 1);
+                });
+            }
+        }
+
+        // Конфетти
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.onresize = resize; resize();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width; this.y = -20;
+                this.s = Math.random() * 10 + 5; this.c = `hsl(${Math.random()*360}, 80%, 60%)`;
+                this.vy = Math.random() * 5 + 3; this.vx = Math.random() * 4 - 2;
+                this.r = Math.random() * 360;
+            }
+            update() { this.y += this.vy; this.x += this.vx; this.r += 3; }
+            draw() {
+                ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.r * Math.PI/180);
+                ctx.fillStyle = this.c; ctx.fillRect(-this.s/2, -this.s/2, this.s, this.s); ctx.restore();
+            }
+        }
+
+        function createConfetti(n=50) { for(let i=0; i<n; i++) particles.push(new Particle()); if(particles.length===n) anim(); }
+        function anim() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            particles = particles.filter(p => p.y < canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            if(particles.length) requestAnimationFrame(anim);
+        }
+
+        // Логика переключения
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+            document.getElementById(id).classList.add('active-screen');
+        }
+
+        function startGame() {
+            const n1 = document.getElementById('team1-name').value.trim();
+            const n2 = document.getElementById('team2-name').value.trim();
+            if(n1) state.teams[0].name = n1;
+            if(n2) state.teams[1].name = n2;
+            updateUI();
+            showScreen('screen-levels');
+        }
+
+        function updateUI() {
+            document.getElementById('score-t1').textContent = `${state.teams[0].name}: ${state.teams[0].score}`;
+            document.getElementById('score-t2').textContent = `${state.teams[1].name}: ${state.teams[1].score}`;
+            document.getElementById('score-t1').classList.toggle('active', state.currentTeamIndex === 0);
+            document.getElementById('score-t2').classList.toggle('active', state.currentTeamIndex === 1);
+            document.getElementById('turn-indicator').textContent = `Сейчас ходит: ${state.teams[state.currentTeamIndex].name} 🎲`;
+            
+            [10, 20, 30].forEach(v => {
+                const count = state.questionsCount[v];
+                document.getElementById(`q-left-${v}`).textContent = `${count}/5`;
+                document.getElementById(`lvl-${v}`).classList.toggle('disabled', count === 0);
+            });
+        }
+
+        function selectLevel(p) {
+            if(state.questionsCount[p] <= 0) return;
+            const q = quizData[p][5 - state.questionsCount[p]];
+            state.curPoints = p; state.curQ = q;
+            
+            document.getElementById('quiz-header').textContent = `Вопрос на ${p} баллов | Отвечает: ${state.teams[state.currentTeamIndex].name}`;
+            document.getElementById('question-text').textContent = q.q;
+            
+            const cont = document.getElementById('answers-container');
+            cont.innerHTML = '';
+            q.a.forEach((ans, i) => {
+                const b = document.createElement('button');
+                b.className = 'answer-btn';
+                b.textContent = ans;
+                b.onclick = () => {
+                    document.querySelectorAll('.answer-btn').forEach(btn => btn.onclick = null);
+                    const isCorrect = i === q.c;
+                    b.classList.add(isCorrect ? 'correct' : 'wrong');
+                    if(isCorrect) {
+                        state.teams[state.currentTeamIndex].score += p;
+                        playSound('correct'); createConfetti(40);
+                    } else {
+                        document.querySelectorAll('.answer-btn')[q.c].classList.add('correct');
+                        playSound('wrong');
+                    }
+                    state.questionsCount[p]--;
+                    state.totalAnswered++;
+                    setTimeout(() => {
+                        if(state.totalAnswered >= state.maxQuestions) showResults();
+                        else {
+                            state.currentTeamIndex = (state.currentTeamIndex + 1) % 2;
+                            updateUI(); showScreen('screen-levels');
+                        }
+                    }, 2000);
+                };
+                cont.appendChild(b);
+            });
+            showScreen('screen-quiz');
+        }
+
+        function showResults() {
+            playSound('win'); createConfetti(150);
+            const data = document.getElementById('results-data');
+            data.innerHTML = '';
+            const sorted = [...state.teams].sort((a,b) => b.score - a.score);
+            sorted.forEach((t, i) => {
+                const div = document.createElement('div');
+                div.className = `result-item ${i === 0 && sorted[0].score !== sorted[1]?.score ? 'winner-item' : ''}`;
+                div.innerHTML = `<span>${i === 0 ? '👑' : '⭐'} ${t.name}</span><span>${t.score}</span>`;
+                data.appendChild(div);
+            });
+            
+            const praise = document.getElementById('praise-text');
+            if(sorted[0].score > 300) praise.textContent = "Вы — настоящие эксперты по Чехову!";
+            else if(sorted[0].score > 150) praise.textContent = "Отличная работа! Прекрасные знания!";
+            else praise.textContent = "Хорошая игра! Есть повод перечитать классику.";
+
+            showScreen('screen-results');
+        }
+    </script>
+</body>
+</html>
